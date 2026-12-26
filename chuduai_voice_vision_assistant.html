@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ChuduAI - See, Understand & Speak</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Phosphor Icons for clear, universally understood symbols -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <!-- Google Fonts: Inter & Noto Sans for Indian Languages -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Noto+Sans+Telugu:wght@600;700&family=Noto+Sans+Devanagari:wght@600;700&family=Noto+Sans+Tamil:wght@600;700&family=Noto+Sans+Kannada:wght@600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans Telugu', 'Noto Sans Devanagari', 'Noto Sans Tamil', 'Noto Sans Kannada', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+            min-height: 100vh;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Smooth pulsing animation for voice & camera buttons */
+        @keyframes soft-pulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.5); }
+            50% { transform: scale(1.03); box-shadow: 0 0 0 18px rgba(56, 189, 248, 0); }
+        }
+        @keyframes mic-pulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(251, 146, 60, 0.7); }
+            50% { transform: scale(1.05); box-shadow: 0 0 0 22px rgba(251, 146, 60, 0); }
+        }
+        .pulse-cool { animation: soft-pulse 2.5s infinite ease-in-out; }
+        .pulse-warm { animation: mic-pulse 1.4s infinite ease-in-out; }
+        .glass-card {
+            background: rgba(30, 41, 59, 0.78);
+            backdrop-filter: blur(14px);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+        }
+        .btn-3d {
+            transition: transform 0.12s ease, box-shadow 0.12s ease;
+        }
+        .btn-3d:active {
+            transform: translateY(3px) scale(0.98);
+        }
+        /* Hide scrollbars cleanly */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="text-slate-100 flex flex-col items-center justify-between overflow-x-hidden">
+
+    <!-- ==================== GLOBAL TOAST / MESSAGE BOX (NO alert()) ==================== -->
+    <div id="toastBox" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden max-w-[92vw] px-5 py-3 rounded-2xl shadow-2xl border border-white/20 flex items-center gap-3 text-base font-bold transition-all duration-300">
+        <i id="toastIcon" class="ph-fill ph-info text-2xl"></i>
+        <span id="toastText">Message</span>
+    </div>
+
+    <!-- ==================== SCREEN 1: COLOR-CODED LANGUAGE SELECTOR ==================== -->
+    <div id="languageScreen" class="w-full max-w-md min-h-screen flex flex-col items-center justify-center p-5 gap-5">
+        <!-- App Logo & Icon -->
+        <div class="flex flex-col items-center text-center gap-2 mb-1">
+            <div class="w-20 h-20 rounded-3xl bg-gradient-to-tr from-cyan-500 to-indigo-500 flex items-center justify-center shadow-lg shadow-cyan-500/30 border-2 border-cyan-300/40">
+                <i class="ph-fill ph-eye text-5xl text-white"></i>
+            </div>
+            <h1 class="text-3xl font-extrabold tracking-tight text-white">Chudu<span class="text-amber-400">AI</span></h1>
+            <p class="text-cyan-200 text-sm font-medium flex items-center gap-1.5">
+                <i class="ph-fill ph-speaker-high text-amber-400 text-lg"></i>
+                Tap your color to start
+            </p>
+        </div>
+
+        <!-- Replay Spoken Instructions Button -->
+        <button id="replayLangPromptBtn" class="flex items-center gap-2 px-5 py-2.5 rounded-full bg-slate-800/90 border border-cyan-400/40 text-cyan-200 font-semibold text-sm btn-3d hover:bg-slate-700">
+            <i class="ph-fill ph-waveform text-xl text-amber-400"></i>
+            <span>Listen Again</span>
+        </button>
+
+        <!-- Color-Coded Big Language Buttons -->
+        <div class="w-full flex flex-col gap-3.5 mt-1">
+            <!-- Telugu - GREEN -->
+            <button onclick="selectLanguage('te')" class="btn-3d w-full p-4 rounded-3xl bg-gradient-to-r from-emerald-600 to-green-500 border-b-4 border-emerald-800 shadow-lg shadow-emerald-900/50 flex items-center justify-between text-white">
+                <div class="flex items-center gap-4">
+                    <span class="w-12 h-12 rounded-2xl bg-white/25 flex items-center justify-center text-2xl font-extrabold">🟢</span>
+                    <div class="text-left">
+                        <div class="text-2xl font-bold leading-tight">తెలుగు</div>
+                        <div class="text-emerald-100 text-xs font-semibold uppercase tracking-wider">Green Button</div>
+                    </div>
+                </div>
+                <i class="ph-fill ph-arrow-circle-right text-4xl text-white/90"></i>
+            </button>
+
+            <!-- Hindi - RED -->
+            <button onclick="selectLanguage('hi')" class="btn-3d w-full p-4 rounded-3xl bg-gradient-to-r from-rose-600 to-red-500 border-b-4 border-rose-900 shadow-lg shadow-rose-900/50 flex items-center justify-between text-white">
+                <div class="flex items-center gap-4">
+                    <span class="w-12 h-12 rounded-2xl bg-white/25 flex items-center justify-center text-2xl font-extrabold">🔴</span>
+                    <div class="text-left">
+                        <div class="text-2xl font-bold leading-tight">हिन्दी</div>
+                        <div class="text-rose-100 text-xs font-semibold uppercase tracking-wider">Red Button</div>
+                    </div>
+                </div>
+                <i class="ph-fill ph-arrow-circle-right text-4xl text-white/90"></i>
+            </button>
+
+            <!-- Tamil - BLUE -->
+            <button onclick="selectLanguage('ta')" class="btn-3d w-full p-4 rounded-3xl bg-gradient-to-r from-blue-600 to-sky-500 border-b-4 border-blue-900 shadow-lg shadow-blue-900/50 flex items-center justify-between text-white">
+                <div class="flex items-center gap-4">
+                    <span class="w-12 h-12 rounded-2xl bg-white/25 flex items-center justify-center text-2xl font-extrabold">🔵</span>
+                    <div class="text-left">
+                        <div class="text-2xl font-bold leading-tight">தமிழ்</div>
+                        <div class="text-sky-100 text-xs font-semibold uppercase tracking-wider">Blue Button</div>
+                    </div>
+                </div>
+                <i class="ph-fill ph-arrow-circle-right text-4xl text-white/90"></i>
+            </button>
+
+            <!-- Kannada - ORANGE -->
+            <button onclick="selectLanguage('kn')" class="btn-3d w-full p-4 rounded-3xl bg-gradient-to-r from-orange-500 to-amber-500 border-b-4 border-orange-800 shadow-lg shadow-orange-900/50 flex items-center justify-between text-white">
+                <div class="flex items-center gap-4">
+                    <span class="w-12 h-12 rounded-2xl bg-white/25 flex items-center justify-center text-2xl font-extrabold">🟠</span>
+                    <div class="text-left">
+                        <div class="text-2xl font-bold leading-tight">ಕನ್ನಡ</div>
+                        <div class="text-amber-100 text-xs font-semibold uppercase tracking-wider">Orange Button</div>
+                    </div>
+                </div>
+                <i class="ph-fill ph-arrow-circle-right text-4xl text-white/90"></i>
+            </button>
+
+            <!-- English - PURPLE -->
+            <button onclick="selectLanguage('en')" class="btn-3d w-full p-4 rounded-3xl bg-gradient-to-r from-violet-600 to-purple-500 border-b-4 border-violet-900 shadow-lg shadow-violet-900/50 flex items-center justify-between text-white">
+                <div class="flex items-center gap-4">
+                    <span class="w-12 h-12 rounded-2xl bg-white/25 flex items-center justify-center text-2xl font-extrabold">🟣</span>
+                    <div class="text-left">
+                        <div class="text-2xl font-bold leading-tight">English</div>
+                        <div class="text-purple-100 text-xs font-semibold uppercase tracking-wider">Purple Button</div>
+                    </div>
+                </div>
+                <i class="ph-fill ph-arrow-circle-right text-4xl text-white/90"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== SCREEN 2: MAIN ASSISTANT INTERFACE ==================== -->
+    <div id="mainAppScreen" class="hidden w-full max-w-md min-h-screen flex flex-col justify-between p-4 gap-3">
+        <!-- Top Header Bar -->
+        <header class="w-full glass-card rounded-3xl px-4 py-3 flex items-center justify-between shadow-lg">
+            <button onclick="showLanguageScreen()" class="btn-3d flex items-center gap-2 px-3 py-2 rounded-2xl bg-slate-800 border border-slate-600/60" title="Change Language">
+                <span id="activeLangDot" class="text-lg">🟢</span>
+                <span id="activeLangLabel" class="font-bold text-sm text-white">తెలుగు</span>
+                <i class="ph-bold ph-caret-down text-slate-400"></i>
+            </button>
+
+            <div class="flex items-center gap-1.5">
+                <i class="ph-fill ph-eye text-cyan-400 text-2xl"></i>
+                <span class="font-extrabold text-lg tracking-tight">Chudu<span class="text-amber-400">AI</span></span>
+            </div>
+
+            <!-- Voice Settings / Custom Voice Button -->
+            <button onclick="openVoiceModal()" class="btn-3d w-11 h-11 rounded-2xl bg-gradient-to-tr from-indigo-600 to-cyan-500 flex items-center justify-center text-white shadow-md" title="Voice Settings">
+                <i class="ph-fill ph-sliders-horizontal text-2xl"></i>
+            </button>
+        </header>
+
+        <!-- Center Visual Area: Camera Viewfinder OR Captured Image OR Welcome Guide -->
+        <main class="w-full flex-1 flex flex-col gap-3">
+            <!-- Quick Icon Categories (Visual Guide for what can be scanned) -->
+            <div class="w-full flex items-center justify-between gap-2 overflow-x-auto no-scrollbar py-1">
+                <div class="flex flex-col items-center min-w-[64px] glass-card rounded-2xl p-2 border-cyan-500/30">
+                    <i class="ph-fill ph-pill text-2xl text-emerald-400"></i>
+                    <span class="text-[11px] font-semibold mt-1 text-slate-200" data-i18n="catMed">Medicine</span>
+                </div>
+                <div class="flex flex-col items-center min-w-[64px] glass-card rounded-2xl p-2 border-cyan-500/30">
+                    <i class="ph-fill ph-fork-knife text-2xl text-amber-400"></i>
+                    <span class="text-[11px] font-semibold mt-1 text-slate-200" data-i18n="catFood">Food</span>
+                </div>
+                <div class="flex flex-col items-center min-w-[64px] glass-card rounded-2xl p-2 border-cyan-500/30">
+                    <i class="ph-fill ph-receipt text-2xl text-rose-400"></i>
+                    <span class="text-[11px] font-semibold mt-1 text-slate-200" data-i18n="catBill">Bills</span>
+                </div>
+                <div class="flex flex-col items-center min-w-[64px] glass-card rounded-2xl p-2 border-cyan-500/30">
+                    <i class="ph-fill ph-bus text-2xl text-sky-400"></i>
+                    <span class="text-[11px] font-semibold mt-1 text-slate-200" data-i18n="catBus">Bus/Sign</span>
+                </div>
+                <div class="flex flex-col items-center min-w-[64px] glass-card rounded-2xl p-2 border-cyan-500/30">
+                    <i class="ph-fill ph-file-text text-2xl text-violet-400"></i>
+                    <span class="text-[11px] font-semibold mt-1 text-slate-200" data-i18n="catDoc">Papers</span>
+                </div>
+            </div>
+
+            <!-- Live Camera / Preview Card -->
+            <div class="relative w-full aspect-[4/3] rounded-3xl overflow-hidden glass-card shadow-2xl border-2 border-cyan-500/30 flex items-center justify-center bg-slate-900">
+                <!-- Idle Placeholder -->
+                <div id="cameraPlaceholder" class="flex flex-col items-center justify-center text-center p-6 gap-3">
+                    <div class="w-24 h-24 rounded-full bg-cyan-500/15 border-2 border-dashed border-cyan-400/50 flex items-center justify-center">
+                        <i class="ph-fill ph-camera text-5xl text-cyan-400"></i>
+                    </div>
+                    <p id="idlePromptText" class="text-lg font-bold text-cyan-100 leading-snug">
+                        Tap the big button below to show anything
+                    </p>
+                </div>
+
+                <!-- Live Video Element -->
+                <video id="cameraVideo" autoplay playsinline class="hidden w-full h-full object-cover"></video>
+
+                <!-- Captured Image Preview -->
+                <img id="capturedImage" class="hidden w-full h-full object-contain bg-black" alt="Captured item" />
+
+                <!-- Hidden Canvas for Frame Capture -->
+                <canvas id="captureCanvas" class="hidden"></canvas>
+
+                <!-- Loading Overlay -->
+                <div id="loadingOverlay" class="hidden absolute inset-0 bg-slate-950/80 backdrop-blur-sm flex flex-col items-center justify-center gap-3 z-20">
+                    <div class="w-16 h-16 rounded-full border-4 border-cyan-500/30 border-t-amber-400 animate-spin"></div>
+                    <p id="loadingText" class="text-amber-300 font-bold text-lg animate-pulse">Reading for you...</p>
+                </div>
+
+                <!-- Live Camera Shutter Overlay Button (only visible when camera is active) -->
+                <button id="shutterBtn" onclick="capturePhotoFromCamera()" class="hidden absolute bottom-4 left-1/2 -translate-x-1/2 w-20 h-20 rounded-full bg-white border-4 border-amber-400 shadow-2xl flex items-center justify-center btn-3d z-10">
+                    <div class="w-14 h-14 rounded-full bg-gradient-to-tr from-amber-500 to-orange-500"></div>
+                </button>
+            </div>
+
+            <!-- Explanation & Spoken Answer Card -->
+            <div id="resultCard" class="hidden w-full glass-card rounded-3xl p-4 border-l-4 border-l-amber-400 shadow-xl flex flex-col gap-3">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2 text-amber-400 font-bold text-sm">
+                        <i class="ph-fill ph-sparkle text-xl"></i>
+                        <span id="explanationTitle">Explanation</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="stopSpeaking()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-rose-400" title="Stop Voice">
+                            <i class="ph-fill ph-stop-circle text-2xl"></i>
+                        </button>
+                        <button onclick="replayLastExplanation()" class="px-3 py-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-sm flex items-center gap-1.5 btn-3d">
+                            <i class="ph-fill ph-speaker-high text-lg"></i>
+                            <span id="replayBtnLabel">Hear</span>
+                        </button>
+                    </div>
+                </div>
+                <p id="explanationText" class="text-slate-100 text-lg leading-relaxed font-medium max-h-40 overflow-y-auto pr-1"></p>
+            </div>
+
+            <!-- Follow-up Q&A History Bubble -->
+            <div id="qaBubble" class="hidden w-full glass-card rounded-3xl p-4 border-l-4 border-l-cyan-400 flex flex-col gap-2">
+                <div class="flex items-center gap-2 text-cyan-300 text-sm font-bold">
+                    <i class="ph-fill ph-chat-circle-dots text-lg"></i>
+                    <span id="userQuestionDisplay">...</span>
+                </div>
+                <div class="flex items-start gap-2.5">
+                    <i class="ph-fill ph-robot text-amber-400 text-2xl mt-0.5"></i>
+                    <p id="aiAnswerDisplay" class="text-white text-base font-medium leading-relaxed"></p>
+                </div>
+            </div>
+        </main>
+
+        <!-- Bottom Primary Action Dock (Big, Colorful, Accessible Buttons) -->
+        <footer class="w-full pt-2 pb-2 flex items-center justify-between gap-3">
+            <!-- Upload from Gallery Button -->
+            <label class="btn-3d cursor-pointer flex-1 h-20 rounded-3xl bg-gradient-to-br from-slate-700 to-slate-800 border-b-4 border-slate-950 flex flex-col items-center justify-center gap-1 shadow-lg">
+                <i class="ph-fill ph-images text-3xl text-cyan-300"></i>
+                <span class="text-xs font-bold text-slate-200" data-i18n="gallery">Gallery</span>
+                <input id="fileInput" type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event)">
+            </label>
+
+            <!-- GIANT CENTER CAMERA BUTTON (Cool Teal/Blue Glow) -->
+            <button id="openCameraBtn" onclick="startCamera()" class="btn-3d pulse-cool flex-[1.4] h-24 rounded-3xl bg-gradient-to-tr from-cyan-500 via-sky-500 to-blue-600 border-b-4 border-blue-900 flex flex-col items-center justify-center gap-1 shadow-xl text-white">
+                <i class="ph-fill ph-camera text-4xl"></i>
+                <span class="text-sm font-extrabold tracking-wide" data-i18n="scanNow">Scan Photo</span>
+            </button>
+
+            <!-- ASK DOUBT BY VOICE BUTTON (High-Contrast Opposite Color: Orange/Amber) -->
+            <button id="askVoiceBtn" onclick="toggleVoiceQuestion()" class="btn-3d flex-1 h-20 rounded-3xl bg-gradient-to-br from-orange-500 to-amber-500 border-b-4 border-orange-800 flex flex-col items-center justify-center gap-1 shadow-lg text-white">
+                <i id="micIcon" class="ph-fill ph-microphone text-3xl"></i>
+                <span id="micLabel" class="text-xs font-bold" data-i18n="askDoubt">Ask Doubt</span>
+            </button>
+        </footer>
+    </div>
+
+    <!-- ==================== VOICE SETTINGS & FAVORITE VOICE RECORDER MODAL ==================== -->
+    <div id="voiceModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="w-full max-w-md glass-card rounded-3xl p-5 border border-cyan-400/30 shadow-2xl flex flex-col gap-5">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <i class="ph-fill ph-speaker-high text-3xl text-amber-400"></i>
+                    <h2 class="text-xl font-extrabold text-white">Voice Settings</h2>
+                </div>
+                <button onclick="closeVoiceModal()" class="w-10 h-10 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-white">
+                    <i class="ph-bold ph-x text-xl"></i>
+                </button>
+            </div>
+
+            <!-- Voice Style Picker -->
+            <div class="flex flex-col gap-2">
+                <label class="text-sm font-bold text-cyan-200">Preferred Voice</label>
+                <div class="grid grid-cols-2 gap-3">
+                    <button id="voiceMaleBtn" onclick="setVoiceType('male')" class="p-3.5 rounded-2xl bg-cyan-600/30 border-2 border-cyan-400 flex items-center gap-2.5 font-bold text-white">
+                        <i class="ph-fill ph-user-circle text-2xl text-cyan-300"></i>
+                        <span>Friendly Male</span>
+                    </button>
+                    <button id="voiceCustomBtn" onclick="setVoiceType('custom')" class="p-3.5 rounded-2xl bg-slate-800 border-2 border-slate-600 flex items-center gap-2.5 font-bold text-slate-300">
+                        <i class="ph-fill ph-heart text-2xl text-rose-400"></i>
+                        <span>My Sample</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Speaking Speed Slider -->
+            <div class="flex flex-col gap-2">
+                <div class="flex justify-between text-sm font-bold text-cyan-200">
+                    <span>Speaking Speed</span>
+                    <span id="speedValueText" class="text-amber-400">0.9x (Clear)</span>
+                </div>
+                <input id="speedSlider" type="range" min="0.6" max="1.3" step="0.1" value="0.9" oninput="updateSpeed(this.value)" class="w-full accent-amber-400 h-2 bg-slate-700 rounded-lg cursor-pointer">
+            </div>
+
+            <!-- Record Favorite Voice Sample Section -->
+            <div class="rounded-2xl bg-slate-900/80 border border-slate-700 p-4 flex flex-col gap-3">
+                <div class="flex items-center gap-2 text-amber-300 font-bold text-sm">
+                    <i class="ph-fill ph-waveform text-xl"></i>
+                    <span>Record Favorite Voice Sample</span>
+                </div>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                    Record a 5-second sample of a loved one's voice to save it as your personal voice profile.
+                </p>
+                <div class="flex items-center gap-3">
+                    <button id="recordSampleBtn" onclick="toggleSampleRecording()" class="btn-3d flex-1 py-3 px-4 rounded-2xl bg-rose-600 hover:bg-rose-500 font-bold text-sm text-white flex items-center justify-center gap-2">
+                        <i class="ph-fill ph-record text-xl"></i>
+                        <span id="recordSampleLabel">Start Recording</span>
+                    </button>
+                    <button id="playSampleBtn" onclick="playSavedSample()" class="hidden btn-3d py-3 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 font-bold text-sm text-white flex items-center justify-center gap-1.5">
+                        <i class="ph-fill ph-play-circle text-xl"></i>
+                        <span>Play</span>
+                    </button>
+                </div>
+                <audio id="savedSampleAudio" class="hidden"></audio>
+            </div>
+
+            <button onclick="closeVoiceModal()" class="btn-3d w-full py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 font-extrabold text-white text-base shadow-lg">
+                Done
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== FALLBACK ASK DOUBT MODAL (WHEN MIC IS BLOCKED/UNSUPPORTED) ==================== -->
+    <div id="askTextModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="w-full max-w-md glass-card rounded-3xl p-5 border border-amber-400/30 shadow-2xl flex flex-col gap-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <i class="ph-fill ph-chat-circle-dots text-3xl text-amber-400"></i>
+                    <h2 class="text-xl font-extrabold text-white">Ask Your Doubt</h2>
+                </div>
+                <button onclick="closeAskTextModal()" class="w-10 h-10 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-white">
+                    <i class="ph-bold ph-x text-xl"></i>
+                </button>
+            </div>
+            <p class="text-xs text-slate-300">
+                Voice microphone isn't available in this preview window. You can type your question or tap a quick button below:
+            </p>
+            <div class="flex flex-wrap gap-2">
+                <button onclick="submitQuickQuestion('What is this?')" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-cyan-200">What is this?</button>
+                <button onclick="submitQuickQuestion('How much does it cost or what is the date?')" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-cyan-200">Price / Date?</button>
+                <button onclick="submitQuickQuestion('How do I use this safely?')" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-cyan-200">How to use?</button>
+            </div>
+            <div class="flex items-center gap-2">
+                <input id="doubtTextInput" type="text" placeholder="Type your question here..." class="flex-1 px-4 py-3 rounded-2xl bg-slate-900 border border-slate-600 text-white placeholder-slate-400 focus:outline-none focus:border-amber-400" onkeydown="if(event.key==='Enter') submitTypedQuestion()">
+                <button onclick="submitTypedQuestion()" class="btn-3d px-4 py-3 rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 text-white font-bold">
+                    <i class="ph-fill ph-paper-plane-right text-xl"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== JAVASCRIPT APPLICATION LOGIC ==================== -->
+    <script>
+        // ---------- LANGUAGE CONFIGURATIONS ----------
+        const LANGUAGES = {
+            te: {
+                name: 'తెలుగు',
+                englishName: 'Telugu',
+                dot: '🟢',
+                speechCode: 'te-IN',
+                welcomeSpoken: 'మీరు తెలుగు భాషను ఎంచుకున్నారు. ఏదైనా వస్తువు లేదా కాగితాన్ని చూపించడానికి కింది నీలం రంగు కెమెరా బటన్‌ను నొక్కండి.',
+                idlePrompt: 'ఏదైనా చూపించడానికి కింది పెద్ద కెమెరా బటన్‌ను నొక్కండి',
+                loading: 'మీ కోసం చదువుతున్నాను...',
+                explanationTitle: 'వివరణ',
+                replay: 'వినండి',
+                gallery: 'గ్యాలరీ',
+                scanNow: 'ఫోటో తీయండి',
+                askDoubt: 'సందేహం అడగండి',
+                listening: 'చెప్పండి... వింటున్నాను',
+                catMed: 'మందులు',
+                catFood: 'ఆహారం',
+                catBill: 'బిల్లులు',
+                catBus: 'బస్సు',
+                catDoc: 'కాగితాలు'
+            },
+            hi: {
+                name: 'हिन्दी',
+                englishName: 'Hindi',
+                dot: '🔴',
+                speechCode: 'hi-IN',
+                welcomeSpoken: 'आपने हिन्दी भाषा चुनी है। किसी भी चीज़ या कागज़ को दिखाने के लिए नीचे नीले कैमरा बटन को दबाएं।',
+                idlePrompt: 'कुछ भी दिखाने के लिए नीचे बड़े कैमरा बटन को दबाएं',
+                loading: 'आपके लिए पढ़ रहा हूँ...',
+                explanationTitle: 'व्याख्या',
+                replay: 'सुनें',
+                gallery: 'गैलरी',
+                scanNow: 'फोटो लें',
+                askDoubt: 'सवाल पूछें',
+                listening: 'बोलिए... सुन रहा हूँ',
+                catMed: 'दवाई',
+                catFood: 'खाना',
+                catBill: 'बिल',
+                catBus: 'बस/बोर्ड',
+                catDoc: 'कागज़'
+            },
+            ta: {
+                name: 'தமிழ்',
+                englishName: 'Tamil',
+                dot: '🔵',
+                speechCode: 'ta-IN',
+                welcomeSpoken: 'நீங்கள் தமிழ் மொழியைத் தேர்ந்தெடுத்துள்ளீர்கள். எதையும் காட்ட கீழே உள்ள நீல கேமரா பொத்தானை அழுத்தவும்.',
+                idlePrompt: 'எதையும் காட்ட கீழே உள்ள பெரிய கேமரா பொத்தானை அழுத்தவும்',
+                loading: 'உங்களுக்காக படிக்கிறேன்...',
+                explanationTitle: 'விளக்கம்',
+                replay: 'கேளுங்கள்',
+                gallery: 'கேலரி',
+                scanNow: 'புகைப்படம்',
+                askDoubt: 'கேள்வி கேள்',
+                listening: 'பேசுங்கள்... கேட்கிறேன்',
+                catMed: 'மருந்து',
+                catFood: 'உணவு',
+                catBill: 'பில்',
+                catBus: 'பேருந்து',
+                catDoc: 'ஆவணம்'
+            },
+            kn: {
+                name: 'ಕನ್ನಡ',
+                englishName: 'Kannada',
+                dot: '🟠',
+                speechCode: 'kn-IN',
+                welcomeSpoken: 'ನೀವು ಕನ್ನಡ ಭಾಷೆಯನ್ನು ಆಯ್ಕೆ ಮಾಡಿದ್ದೀರಿ. ಏನನ್ನಾದರೂ ತೋರಿಸಲು ಕೆಳಗಿನ ನೀಲಿ ಕ್ಯಾಮೆರಾ ಬಟನ್ ಒತ್ತಿರಿ.',
+                idlePrompt: 'ಏನನ್ನಾದರೂ ತೋರಿಸಲು ಕೆಳಗಿನ ದೊಡ್ಡ ಕ್ಯಾಮೆರಾ ಬಟನ್ ಒತ್ತಿರಿ',
+                loading: 'ನಿಮಗಾಗಿ ಓದುತ್ತಿದ್ದೇನೆ...',
+                explanationTitle: 'ವಿವರಣೆ',
+                replay: 'ಕೇಳಿ',
+                gallery: 'ಗ್ಯಾಲರಿ',
+                scanNow: 'ಫೋಟೋ ತೆಗೆ',
+                askDoubt: 'ಪ್ರಶ್ನೆ ಕೇಳಿ',
+                listening: 'ಮಾತನಾಡಿ... ಕೇಳುತ್ತಿದ್ದೇನೆ',
+                catMed: 'ಔಷಧಿ',
+                catFood: 'ಆಹಾರ',
+                catBill: 'ಬಿಲ್',
+                catBus: 'ಬಸ್',
+                catDoc: 'ಪೇಪರ್'
+            },
+            en: {
+                name: 'English',
+                englishName: 'English',
+                dot: '🟣',
+                speechCode: 'en-IN',
+                welcomeSpoken: 'You have chosen English. Tap the big blue camera button below to scan anything.',
+                idlePrompt: 'Tap the big camera button below to show anything',
+                loading: 'Reading for you...',
+                explanationTitle: 'Explanation',
+                replay: 'Hear',
+                gallery: 'Gallery',
+                scanNow: 'Scan Photo',
+                askDoubt: 'Ask Doubt',
+                listening: 'Speak now... listening',
+                catMed: 'Medicine',
+                catFood: 'Food',
+                catBill: 'Bills',
+                catBus: 'Bus/Sign',
+                catDoc: 'Papers'
+            }
+        };
+
+        // ---------- APP STATE ----------
+        let currentLang = localStorage.getItem('chudu_lang') || null;
+        let currentImageBase64 = null;
+        let currentExplanation = '';
+        let cameraStream = null;
+        let voiceSpeed = parseFloat(localStorage.getItem('chudu_speed')) || 0.9;
+        let voiceType = localStorage.getItem('chudu_voice_type') || 'male';
+        let mediaRecorder = null;
+        let recordedChunks = [];
+        let isRecordingSample = false;
+        let isListeningDoubt = false;
+        let recognition = null;
+        let doubtMediaRecorder = null;
+        let doubtAudioChunks = [];
+        let doubtMicStream = null;
+
+        window.onload = function() {
+            document.getElementById('speedSlider').value = voiceSpeed;
+            updateSpeed(voiceSpeed);
+
+            if (localStorage.getItem('chudu_sample_audio')) {
+                document.getElementById('playSampleBtn').classList.remove('hidden');
+            }
+
+            if (currentLang && LANGUAGES[currentLang]) {
+                applyLanguage(currentLang, false);
+                showMainScreen();
+            } else {
+                showLanguageScreen();
+            }
+
+            document.getElementById('replayLangPromptBtn').addEventListener('click', speakColorInstructions);
+        };
+
+        function speakColorInstructions() {
+            stopSpeaking();
+            const prompt = "For Telugu, press the Green button. Hindi ke liye Laal button dabayein. For Tamil, press Blue. For Kannada, press Orange. For English, press Purple.";
+            speakText(prompt, 'en-IN');
+        }
+
+        function showLanguageScreen() {
+            stopCamera();
+            document.getElementById('mainAppScreen').classList.add('hidden');
+            document.getElementById('languageScreen').classList.remove('hidden');
+        }
+
+        function showMainScreen() {
+            document.getElementById('languageScreen').classList.add('hidden');
+            document.getElementById('mainAppScreen').classList.remove('hidden');
+        }
+
+        function selectLanguage(code) {
+            currentLang = code;
+            localStorage.setItem('chudu_lang', code);
+            applyLanguage(code, true);
+            showMainScreen();
+        }
+
+        function applyLanguage(code, speakWelcome) {
+            const lang = LANGUAGES[code];
+            document.getElementById('activeLangDot').textContent = lang.dot;
+            document.getElementById('activeLangLabel').textContent = lang.name;
+            document.getElementById('idlePromptText').textContent = lang.idlePrompt;
+            document.getElementById('loadingText').textContent = lang.loading;
+            document.getElementById('explanationTitle').textContent = lang.explanationTitle;
+            document.getElementById('replayBtnLabel').textContent = lang.replay;
+
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (lang[key]) el.textContent = lang[key];
+            });
+
+            if (speakWelcome) {
+                speakText(lang.welcomeSpoken, lang.speechCode);
+            }
+        }
+
+        // ---------- TOAST MESSAGE (NO alert()) ----------
+        function showToast(msg, icon = 'ph-info', isError = false) {
+            const box = document.getElementById('toastBox');
+            const text = document.getElementById('toastText');
+            const ic = document.getElementById('toastIcon');
+            text.textContent = msg;
+            ic.className = `ph-fill ${icon} text-2xl ${isError ? 'text-rose-400' : 'text-amber-400'}`;
+            box.className = `fixed top-4 left-1/2 -translate-x-1/2 z-50 max-w-[92vw] px-5 py-3 rounded-2xl shadow-2xl border flex items-center gap-3 text-sm font-bold ${isError ? 'bg-rose-950/95 border-rose-500/50 text-rose-100' : 'bg-slate-900/95 border-cyan-400/50 text-white'}`;
+            box.classList.remove('hidden');
+            setTimeout(() => box.classList.add('hidden'), 3200);
+        }
+
+        // ---------- CAMERA & GALLERY ----------
+        async function startCamera() {
+            stopSpeaking();
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                showToast('Camera not supported here. Opening gallery instead.', 'ph-camera-slash', true);
+                document.getElementById('fileInput').click();
+                return;
+            }
+            try {
+                if (cameraStream) {
+                    stopCamera();
+                }
+                cameraStream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: { ideal: 'environment' } },
+                    audio: false
+                });
+                const video = document.getElementById('cameraVideo');
+                video.srcObject = cameraStream;
+                video.classList.remove('hidden');
+                document.getElementById('cameraPlaceholder').classList.add('hidden');
+                document.getElementById('capturedImage').classList.add('hidden');
+                document.getElementById('shutterBtn').classList.remove('hidden');
+            } catch (err) {
+                showToast('Could not access camera. Opening gallery instead.', 'ph-camera-slash', true);
+                document.getElementById('fileInput').click();
+            }
+        }
+
+        function stopCamera() {
+            if (cameraStream) {
+                cameraStream.getTracks().forEach(t => t.stop());
+                cameraStream = null;
+            }
+            const video = document.getElementById('cameraVideo');
+            if (video) {
+                video.srcObject = null;
+                video.classList.add('hidden');
+            }
+            const shutter = document.getElementById('shutterBtn');
+            if (shutter) shutter.classList.add('hidden');
+        }
+
+        function capturePhotoFromCamera() {
+            const video = document.getElementById('cameraVideo');
+            const canvas = document.getElementById('captureCanvas');
+            canvas.width = video.videoWidth || 640;
+            canvas.height = video.videoHeight || 480;
+            canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+            stopCamera();
+            showCapturedImage(dataUrl);
+        }
+
+        function handleImageUpload(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                stopCamera();
+                showCapturedImage(e.target.result);
+            };
+            reader.readAsDataURL(file);
+            event.target.value = '';
+        }
+
+        function showCapturedImage(dataUrl) {
+            const img = document.getElementById('capturedImage');
+            img.src = dataUrl;
+            img.classList.remove('hidden');
+            document.getElementById('cameraPlaceholder').classList.add('hidden');
+            currentImageBase64 = dataUrl.split(',')[1];
+            analyzeImageWithGemini(currentImageBase64);
+        }
+
+        async function analyzeImageWithGemini(base64Image) {
+            const lang = LANGUAGES[currentLang || 'en'];
+            document.getElementById('loadingOverlay').classList.remove('hidden');
+            document.getElementById('resultCard').classList.add('hidden');
+            document.getElementById('qaBubble').classList.add('hidden');
+
+            try {
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+                const prompt = `You are a kind, helpful assistant speaking to someone who cannot read. Look closely at this photo (medicine bottle, food label, bill, document, address, menu, bus board, or everyday object). Explain what it is and the most important details (like name, price, date, dosage, destination, or warning) in very simple, friendly everyday ${lang.englishName} (${lang.name} script). Use 3 to 4 short spoken sentences. No markdown or symbols.`;
+
+                const response = await fetchWithBackoff(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{
+                            role: 'user',
+                            parts: [
+                                { text: prompt },
+                                { inlineData: { mimeType: 'image/jpeg', data: base64Image } }
+                            ]
+                        }]
+                    })
+                });
+                const result = await response.json();
+                const text = result?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                if (!text) throw new Error('Empty explanation');
+
+                currentExplanation = text.trim();
+                document.getElementById('explanationText').textContent = currentExplanation;
+                document.getElementById('resultCard').classList.remove('hidden');
+                speakText(currentExplanation, lang.speechCode);
+            } catch (err) {
+                showToast('Could not read the photo. Please try again.', 'ph-warning', true);
+            } finally {
+                document.getElementById('loadingOverlay').classList.add('hidden');
+            }
+        }
+
+        // ---------- VOICE DOUBT (DIRECT AUDIO RECORDING -> GEMINI -> SPEECH) ----------
+        async function toggleVoiceQuestion() {
+            stopSpeaking();
+            const lang = LANGUAGES[currentLang || 'en'];
+
+            // If already recording a doubt, stop and send it to Gemini
+            if (isListeningDoubt && doubtMediaRecorder && doubtMediaRecorder.state === 'recording') {
+                doubtMediaRecorder.stop();
+                return;
+            }
+
+            // Try direct audio recording first (works for Telugu, Hindi, Tamil, Kannada, English)
+            if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia && typeof MediaRecorder !== 'undefined') {
+                try {
+                    doubtMicStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    doubtAudioChunks = [];
+                    const mimeType = MediaRecorder.isTypeSupported('audio/webm')
+                        ? 'audio/webm'
+                        : (MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' : '');
+                    doubtMediaRecorder = mimeType
+                        ? new MediaRecorder(doubtMicStream, { mimeType })
+                        : new MediaRecorder(doubtMicStream);
+
+                    doubtMediaRecorder.ondataavailable = (e) => {
+                        if (e.data.size > 0) doubtAudioChunks.push(e.data);
+                    };
+
+                    doubtMediaRecorder.onstop = () => {
+                        const actualMime = doubtMediaRecorder.mimeType || 'audio/webm';
+                        const blob = new Blob(doubtAudioChunks, { type: actualMime });
+                        if (doubtMicStream) {
+                            doubtMicStream.getTracks().forEach(t => t.stop());
+                            doubtMicStream = null;
+                        }
+                        resetMicButton();
+
+                        const reader = new FileReader();
+                        reader.onloadend = () => {
+                            const base64Audio = reader.result.split(',')[1];
+                            askFollowUpWithAudio(base64Audio, actualMime);
+                        };
+                        reader.readAsDataURL(blob);
+                    };
+
+                    doubtMediaRecorder.start();
+                    isListeningDoubt = true;
+                    const btn = document.getElementById('askVoiceBtn');
+                    btn.classList.add('pulse-warm');
+                    document.getElementById('micIcon').className = 'ph-fill ph-stop-circle text-3xl';
+                    document.getElementById('micLabel').textContent = 'Tap to Send';
+                    showToast(lang.listening + ' (Tap again to send)', 'ph-microphone');
+                    return;
+                } catch (err) {
+                    resetMicButton();
+                    // Fall back to the quick question modal without touching the picture
+                    openAskTextModal();
+                    return;
+                }
+            }
+
+            // Fallback if MediaRecorder isn't available
+            openAskTextModal();
+        }
+
+        function resetMicButton() {
+            const lang = LANGUAGES[currentLang || 'en'];
+            isListeningDoubt = false;
+            const btn = document.getElementById('askVoiceBtn');
+            btn.classList.remove('pulse-warm');
+            document.getElementById('micIcon').className = 'ph-fill ph-microphone text-3xl';
+            document.getElementById('micLabel').textContent = lang.askDoubt;
+        }
+
+        async function askFollowUpWithAudio(audioBase64, audioMimeType) {
+            const lang = LANGUAGES[currentLang || 'en'];
+            document.getElementById('loadingOverlay').classList.remove('hidden');
+            document.getElementById('userQuestionDisplay').textContent = '🎤 Voice question...';
+            document.getElementById('qaBubble').classList.remove('hidden');
+            document.getElementById('aiAnswerDisplay').textContent = '...';
+
+            const parts = [{
+                text: `You are a kind assistant speaking to someone who cannot read. Listen carefully to their spoken question in the attached audio, look at the attached picture (if any), and answer their doubt FAST in very simple ${lang.englishName} (${lang.name} script) in 2 to 3 short spoken sentences. No markdown or symbols.\n\nPrevious explanation: ${currentExplanation || 'None'}`
+            }];
+
+            if (currentImageBase64) {
+                parts.push({ inlineData: { mimeType: 'image/jpeg', data: currentImageBase64 } });
+            }
+            parts.push({ inlineData: { mimeType: audioMimeType, data: audioBase64 } });
+
+            try {
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+                const response = await fetchWithBackoff(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contents: [{ role: 'user', parts }] })
+                });
+                const result = await response.json();
+                const answer = result?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+
+                if (!answer) throw new Error('Empty answer');
+
+                document.getElementById('aiAnswerDisplay').textContent = answer.trim();
+                speakText(answer.trim(), lang.speechCode);
+            } catch (err) {
+                showToast('Could not answer right now. Please try again.', 'ph-warning', true);
+                document.getElementById('aiAnswerDisplay').textContent = 'Please try asking again.';
+            } finally {
+                document.getElementById('loadingOverlay').classList.add('hidden');
+            }
+        }
+
+        function openAskTextModal() {
+            document.getElementById('askTextModal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('doubtTextInput').focus(), 100);
+        }
+
+        function closeAskTextModal() {
+            document.getElementById('askTextModal').classList.add('hidden');
+        }
+
+        function submitQuickQuestion(q) {
+            closeAskTextModal();
+            askFollowUpQuestion(q);
+        }
+
+        function submitTypedQuestion() {
+            const input = document.getElementById('doubtTextInput');
+            const q = input.value.trim();
+            if (!q) return;
+            input.value = '';
+            closeAskTextModal();
+            askFollowUpQuestion(q);
+        }
+
+        async function askFollowUpQuestion(question) {
+            const lang = LANGUAGES[currentLang || 'en'];
+            document.getElementById('loadingOverlay').classList.remove('hidden');
+            document.getElementById('userQuestionDisplay').textContent = `"${question}"`;
+            document.getElementById('qaBubble').classList.remove('hidden');
+            document.getElementById('aiAnswerDisplay').textContent = '...';
+
+            const parts = [{
+                text: `You are a kind assistant speaking to someone who cannot read. Answer their spoken doubt in very simple ${lang.englishName} (${lang.name} script) in 2 to 3 short spoken sentences. No markdown or symbols.\n\nPrevious explanation: ${currentExplanation || 'None'}\nUser's question: ${question}`
+            }];
+
+            if (currentImageBase64) {
+                parts.push({ inlineData: { mimeType: 'image/jpeg', data: currentImageBase64 } });
+            }
+
+            try {
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+                const response = await fetchWithBackoff(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contents: [{ role: 'user', parts }] })
+                });
+                const result = await response.json();
+                const answer = result?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+
+                if (!answer) throw new Error('Empty answer');
+
+                document.getElementById('aiAnswerDisplay').textContent = answer.trim();
+                speakText(answer.trim(), lang.speechCode);
+            } catch (err) {
+                showToast('Could not answer right now. Please try again.', 'ph-warning', true);
+            } finally {
+                document.getElementById('loadingOverlay').classList.add('hidden');
+            }
+        }
+
+        // ---------- TEXT-TO-SPEECH (FRIENDLY MALE VOICE + SPEED) ----------
+        function speakText(text, langCode) {
+            if (!('speechSynthesis' in window)) return;
+            window.speechSynthesis.cancel();
+
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = langCode;
+            utter.rate = voiceSpeed;
+            utter.pitch = voiceType === 'male' ? 0.92 : 1.0;
+
+            const voices = window.speechSynthesis.getVoices();
+            if (voices.length > 0) {
+                // Try matching selected language first
+                const langPrefix = langCode.split('-')[0];
+                const matchingVoices = voices.filter(v => v.lang.toLowerCase().startsWith(langPrefix));
+                if (matchingVoices.length > 0) {
+                    const maleVoice = matchingVoices.find(v => /male|ravi|prabhat|hemant|madhav|david|mark|google/i.test(v.name));
+                    utter.voice = (voiceType === 'male' && maleVoice) ? maleVoice : matchingVoices[0];
+                }
+            }
+            window.speechSynthesis.speak(utter);
+        }
+
+        function stopSpeaking() {
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        }
+
+        function replayLastExplanation() {
+            if (!currentExplanation) return;
+            const lang = LANGUAGES[currentLang || 'en'];
+            speakText(currentExplanation, lang.speechCode);
+        }
+
+        // ---------- VOICE SETTINGS & SAMPLE RECORDER ----------
+        function openVoiceModal() {
+            document.getElementById('voiceModal').classList.remove('hidden');
+        }
+        function closeVoiceModal() {
+            document.getElementById('voiceModal').classList.add('hidden');
+        }
+
+        function setVoiceType(type) {
+            voiceType = type;
+            localStorage.setItem('chudu_voice_type', type);
+            const maleBtn = document.getElementById('voiceMaleBtn');
+            const customBtn = document.getElementById('voiceCustomBtn');
+            if (type === 'male') {
+                maleBtn.className = 'p-3.5 rounded-2xl bg-cyan-600/30 border-2 border-cyan-400 flex items-center gap-2.5 font-bold text-white';
+                customBtn.className = 'p-3.5 rounded-2xl bg-slate-800 border-2 border-slate-600 flex items-center gap-2.5 font-bold text-slate-300';
+            } else {
+                customBtn.className = 'p-3.5 rounded-2xl bg-rose-600/30 border-2 border-rose-400 flex items-center gap-2.5 font-bold text-white';
+                maleBtn.className = 'p-3.5 rounded-2xl bg-slate-800 border-2 border-slate-600 flex items-center gap-2.5 font-bold text-slate-300';
+                showToast('Custom sample saved! Note: Live voice cloning needs a server.', 'ph-heart');
+            }
+        }
+
+        function updateSpeed(val) {
+            voiceSpeed = parseFloat(val);
+            localStorage.setItem('chudu_speed', voiceSpeed);
+            const label = voiceSpeed <= 0.8 ? 'Slow & Clear' : (voiceSpeed >= 1.1 ? 'Fast' : 'Clear');
+            document.getElementById('speedValueText').textContent = `${voiceSpeed.toFixed(1)}x (${label})`;
+        }
+
+        async function toggleSampleRecording() {
+            if (isRecordingSample && mediaRecorder) {
+                mediaRecorder.stop();
+                return;
+            }
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+                showToast('Voice recording is not supported in this browser.', 'ph-microphone-slash', true);
+                return;
+            }
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                recordedChunks = [];
+                const mimeType = MediaRecorder.isTypeSupported('audio/webm')
+                    ? 'audio/webm'
+                    : (MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' : '');
+                mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+                mediaRecorder.ondataavailable = (e) => {
+                    if (e.data.size > 0) recordedChunks.push(e.data);
+                };
+                mediaRecorder.onstop = () => {
+                    const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
+                    const reader = new FileReader();
+                    reader.onloadend = () => {
+                        localStorage.setItem('chudu_sample_audio', reader.result);
+                        document.getElementById('playSampleBtn').classList.remove('hidden');
+                        showToast('Voice sample saved!', 'ph-check-circle');
+                    };
+                    reader.readAsDataURL(blob);
+                    stream.getTracks().forEach(t => t.stop());
+                    isRecordingSample = false;
+                    document.getElementById('recordSampleLabel').textContent = 'Start Recording';
+                    document.getElementById('recordSampleBtn').classList.replace('bg-amber-600', 'bg-rose-600');
+                };
+                mediaRecorder.start();
+                isRecordingSample = true;
+                document.getElementById('recordSampleLabel').textContent = 'Stop Recording';
+                document.getElementById('recordSampleBtn').classList.replace('bg-rose-600', 'bg-amber-600');
+            } catch (err) {
+                showToast('Microphone unavailable or permission denied.', 'ph-microphone-slash', true);
+            }
+        }
+
+        function playSavedSample() {
+            const saved = localStorage.getItem('chudu_sample_audio');
+            if (!saved) return;
+            const audio = document.getElementById('savedSampleAudio');
+            audio.src = saved;
+            audio.play().catch(() => {
+                showToast('Unable to play saved voice sample here.', 'ph-warning', true);
+            });
+        }
+
+        // ---------- EXPONENTIAL BACKOFF FETCH HELPER ----------
+        async function fetchWithBackoff(url, options, retries = 3, delay = 1000) {
+            for (let i = 0; i < retries; i++) {
+                try {
+                    const res = await fetch(url, options);
+                    if (res.ok) return res;
+                    if (res.status === 429 || res.status >= 500) {
+                        await new Promise(r => setTimeout(r, delay * Math.pow(2, i)));
+                        continue;
+                    }
+                    return res;
+                } catch (e) {
+                    if (i === retries - 1) throw e;
+                    await new Promise(r => setTimeout(r, delay * Math.pow(2, i)));
+                }
+            }
+        }
+    </script>
+</body>
+</html>
